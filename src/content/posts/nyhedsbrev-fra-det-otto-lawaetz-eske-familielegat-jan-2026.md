@@ -1,6 +1,7 @@
 ---
 title: "Nyhedsbrev fra Det Otto Lawaetz-eske Familielegat jan. 2026"
 date: "2026-05-07T16:28:03"
+hide: true
 ---
 
 ![](/wp-content/uploads/2026/05/image.png)
