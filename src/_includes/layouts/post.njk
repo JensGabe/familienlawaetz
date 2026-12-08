@@ -1,13 +1,15 @@
 ---
 layout: layouts/base.njk
 ---
-{%- set prev = collections.posts | getNextCollectionItem(page) %}
-{%- set next = collections.posts | getPreviousCollectionItem(page) %}
-<article class="entry"{% if not hide or showHidden %} data-pagefind-body{% endif %}>
+{#- pagePost: a page shown as a post (page-posts.njk); it is searchable as the page, not here -#}
+{%- set self = pagePost or page %}
+{%- set prev = collections.posts | getNextCollectionItem(self) %}
+{%- set next = collections.posts | getPreviousCollectionItem(self) %}
+<article class="entry"{% if (not hide or showHidden) and not pagePost %} data-pagefind-body{% endif %}>
   <header class="entry-header">
     <nav class="crumbs" aria-label="Du er her" data-pagefind-ignore><ol><li><a href="/">Nyt fra familien</a></li></ol></nav>
     <h1 class="entry-title">{{ title }}</h1>
-    <p class="meta"><time datetime="{{ page.date | sitemapDate }}">{{ page.date | daDate }}</time>{% if author %}<span class="sep">·</span>{{ author }}{% endif %}</p>
+    <p class="meta"><time datetime="{{ self.date | sitemapDate }}">{{ self.date | daDate }}</time>{% if author %}<span class="sep">·</span>{{ author }}{% endif %}</p>
   </header>
   <div class="prose">
 {{ content | safe }}

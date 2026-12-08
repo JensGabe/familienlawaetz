@@ -1,0 +1,18 @@
+---js
+{
+  // Pages with `post: true` (or `post: <date>`) published a second time, as posts: /arkiv/x/ → /nyt/arkiv/x/,
+  // with the post layout (see the "posts" collection in eleventy.config.js). The page keeps its own address and
+  // place in the menu. Not in the sitemap or the search index; the canonical URL is the page's own.
+  pagination: { data: "collections.pagePosts", size: 1, alias: "pagePost" },
+  permalink: (data) => data.pagePost.url,
+  layout: "layouts/post.njk",
+  eleventyExcludeFromCollections: true,
+  eleventyComputed: {
+    title: (data) => data.pagePost.data.title,
+    author: (data) => data.pagePost.data.author,
+    description: (data) => data.pagePost.data.description,
+    hide: (data) => data.pagePost.data.hide,
+  },
+}
+---
+{{ pagePost.content | safe }}

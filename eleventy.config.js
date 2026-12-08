@@ -166,25 +166,32 @@ export default function (eleventyConfig) {
   const isHidden = (data) => Boolean(data.hide) && !showHidden;
   const visible = (items) => items.filter((p) => !isHidden(p.data));
   eleventyConfig.addCollection("pages", (api) => visible(api.getFilteredByGlob("src/content/pages/**/*.{md,html}")));
-  // Posts: the files in posts/, plus pages with `post: true`. Those keep their page URL, layout and menu place,
-  // and are also shown on the front page, in the posts menu, the footer and the RSS feed.
+  // Posts: the files in posts/, plus pages with `post: true`. Such a page keeps its own URL, layout and menu place,
+  // and is published a second time as a post, at /nyt/ + its URL (/arkiv/x/ → /nyt/arkiv/x/), by page-posts.njk
+  // with the post layout. The post lists (front page, posts menu, footer, RSS feed) link to that post address.
   // `post: true` lists a page by its own date; `post: "2026-11-19"` (a date) lists it by that date instead: the
-  // copy in the post lists gets that `date` (shown and sorted by), the page itself keeps its own.
+  // post gets that `date` (shown and sorted by), the page itself keeps its own.
   const postDate = (v) => {
     if (v instanceof Date) return v; // unquoted YAML date
     if (typeof v !== "string") return;
     const d = new Date(/T[^Z+-]*$/.test(v) ? v + "Z" : v); // times without offset are UTC, as 11ty reads `date`
     return isNaN(d) ? undefined : d;
   };
+  // The page as a post: the page's collection item with the post's URL (and date). `pageUrl` is the page's own URL.
   const asPost = (item) => {
     const d = postDate(item.data.post);
-    return d ? Object.create(item, { date: { value: d } }) : item;
+    return Object.create(item, {
+      url: { value: "/nyt" + item.url },
+      pageUrl: { value: item.url },
+      ...(d && { date: { value: d } }),
+    });
   };
+  const pagePosts = (api) =>
+    visible(api.getFilteredByGlob("src/content/pages/**/*.{md,html}").filter((p) => p.data.post)).map(asPost);
   const posts = (api) =>
-    visible([
-      ...api.getFilteredByGlob("src/content/posts/*.{md,html}"),
-      ...api.getFilteredByGlob("src/content/pages/**/*.{md,html}").filter((p) => p.data.post).map(asPost),
-    ]).sort((a, b) => b.date - a.date);
+    [...visible(api.getFilteredByGlob("src/content/posts/*.{md,html}")), ...pagePosts(api)]
+      .sort((a, b) => b.date - a.date);
+  eleventyConfig.addCollection("pagePosts", pagePosts); // for page-posts.njk
   eleventyConfig.addCollection("posts", posts); // newest first
   // The RSS plugin expects oldest first (it reverses the list before taking the newest `limit`).
   eleventyConfig.addCollection("feedPosts", (api) => posts(api).reverse());
@@ -287,10 +294,11 @@ export default function (eleventyConfig) {
 
   // Top-level section (from navTree) that contains the page, e.g. "Arkiv" for /arkiv/carl-lawaetz-fortaeller/
   eleventyConfig.addFilter("sectionFor", (tree, url) => tree.find((s) => url.startsWith(s.url)) || null);
-  // On a post and on the front page (isHome): the posts as a section of their own ("Nyt fra familien", newest
-  // first), shaped like a navTree section so it gets the same section menu as pages. Null on anything else.
-  eleventyConfig.addFilter("postsSection", (posts, page, isHome) => {
-    if (!isHome && !page.inputPath.replaceAll("\\", "/").includes("/content/posts/")) return null;
+  // On a post and on the front page or a page shown as a post (showPosts): the posts as a section of their own
+  // ("Nyt fra familien", newest first), shaped like a navTree section so it gets the same section menu as pages.
+  // Null on anything else.
+  eleventyConfig.addFilter("postsSection", (posts, page, showPosts) => {
+    if (!showPosts && !page.inputPath.replaceAll("\\", "/").includes("/content/posts/")) return null;
     const title = "Nyt fra familien";
     return { url: "/", title, navTitle: title, children: posts.map((p) => ({ url: p.url, title: p.data.title, children: [] })) };
   });
